@@ -1,12 +1,17 @@
 
 langchain
 langchain-community
+langchain-core
+langchain-classic
 langchain-google-genai
 langchain-huggingface
+langchain-chroma
 chromadb
 sentence-transformers
+langchain-text-splitters
 pypdf
 python-dotenv
 streamlit
 fastapi
 uvicorn
+rank-bm25
