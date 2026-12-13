@@ -9,7 +9,13 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
 
-from memory import get_history, add_message
+from memory import (
+    get_history,
+    add_message,
+    create_session,
+    get_all_sessions,
+    update_session_title
+)
 
 
 # ==========================================
@@ -262,6 +268,13 @@ Relevant Information:
 
         add_message(session_id, user_input, answer)
 
+        # Automatically update title for first question
+        if not history:
+            update_session_title(
+                session_id,
+                user_input[:50]
+            )
+
         return answer
 
 
@@ -368,22 +381,97 @@ Answer:
         answer
     )
 
+    # Automatically update title for first question
+    if not history:
+        update_session_title(
+            session_id,
+            user_input[:50]
+        )
 
     return answer
 
 
 # ==========================================
-# STEP 18: INTERACTIVE CHATBOT
+# STEP 18: INTERACTIVE CHATBOT WITH SESSIONS
 # ==========================================
 
 if __name__ == "__main__":
 
-    session_id = "user_1"
+    print("\n========== DOCUMIND AI ==========")
+
+    # Retrieve all previous conversations
+    sessions = get_all_sessions()
+
+    print("\nPrevious Conversations:")
+
+    if sessions:
+
+        for index, session in enumerate(sessions, start=1):
+
+            print(f"{index}. {session['title']}")
+
+    else:
+
+        print("No previous conversations found.")
+
+    print("\nN. Create a new chat")
+
+    choice = input("\nSelect a chat or enter N: ").strip()
+
+    # Create a new session
+    if choice.lower() == "n":
+
+        session_id = create_session()
+
+        print("\nNew chat created!")
+
+    # Open an existing session
+    else:
+
+        try:
+
+            session_index = int(choice) - 1
+
+            if session_index < 0 or session_index >= len(sessions):
+                raise ValueError("Invalid session number.")
+
+            session_id = sessions[session_index]["session_id"]
+
+            print("\nPrevious conversation opened!")
+
+        except ValueError:
+
+            print("\nInvalid choice. Starting a new chat.")
+
+            session_id = create_session()
+
+
+    # ======================================
+    # DISPLAY SELECTED CHAT HISTORY
+    # ======================================
 
     print("\n========== DOCUMIND CONVERSATIONAL RAG ==========")
-    print("Ask questions about your uploaded PDF.")
-    print("Type 'exit' to quit.")
+    print("Type 'exit' to quit the chat.")
     print("------------------------------------------------")
+
+    history = get_history(session_id)
+
+    if history:
+
+        print("\nPrevious Chat History:")
+
+        for message in history:
+
+            print(
+                message["role"],
+                ":",
+                message["content"]
+            )
+
+
+    # ======================================
+    # START CONVERSATION
+    # ======================================
 
     while True:
 
