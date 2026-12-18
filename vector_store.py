@@ -1,36 +1,41 @@
 
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
+from embeddings import embeddings
 
-
-loader = PyPDFLoader("sample.pdf")
-documents = loader.load()
-
-
-text_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=500,
-    chunk_overlap=100
-)
-
-chunks = text_splitter.split_documents(documents)
-
-print("Total chunks:", len(chunks))
-
-
-embeddings = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2"
-)
-
-
-vector_store = Chroma.from_documents(
-    documents=chunks,
-    embedding=embeddings,
+# Initialize ChromaDB
+vector_store = Chroma(
     collection_name="documind",
+    embedding_function=embeddings,
     persist_directory="./chroma_db"
 )
 
-print("Vectors stored successfully!")
 
-print("Total records:", vector_store._collection.count())
+def store_documents(chunks, document_id):
+    """
+    Store document chunks in ChromaDB.
+    Each chunk is associated with a unique document ID.
+    """
+
+    if not chunks:
+        raise ValueError("No chunks available to store.")
+
+    # Add document ID to every chunk's metadata
+    for chunk in chunks:
+        chunk.metadata["document_id"] = document_id
+
+    vector_store.add_documents(chunks)
+
+    print("Vectors stored successfully!")
+    print("Total records:", vector_store._collection.count())
+
+
+def get_document_chunks(document_id):
+    """
+    Retrieve chunks belonging to a particular document.
+    """
+
+    results = vector_store.get(
+        where={"document_id": document_id}
+    )
+
+    return results

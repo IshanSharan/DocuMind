@@ -1,13 +1,24 @@
 
 from langchain_community.document_loaders import PyPDFLoader
+from pathlib import Path
 
-loader = PyPDFLoader("sample.pdf")
 
-documents = loader.load()
+def load_pdf(file_path, document_id):
 
-print("Total pages:", len(documents))
+    file_path = Path(file_path)
 
-for doc in documents:
-    print("Metadata:", doc.metadata)
-    print(doc.page_content[:500])
-    print("-" * 50)
+    if not file_path.exists():
+        raise FileNotFoundError(f"PDF not found: {file_path}")
+
+    loader = PyPDFLoader(str(file_path))
+
+    documents = loader.load()
+
+    # Add document-specific metadata
+    for doc in documents:
+        doc.metadata["document_id"] = document_id
+        doc.metadata["source"] = file_path.name
+
+    print("Total pages:", len(documents))
+
+    return documents
